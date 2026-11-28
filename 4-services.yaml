@@ -3,10 +3,13 @@ kind: Service
 metadata:
   name: roomservice
   namespace: room-management
+  labels:
+    app: roomservice
 spec:
   type: ClusterIP
   ports:
-  - port: 80
+  - name: http
+    port: 80
     targetPort: 80
   selector:
     app: roomservice
@@ -17,10 +20,13 @@ kind: Service
 metadata:
   name: userservice
   namespace: room-management
+  labels:
+    app: userservice
 spec:
   type: ClusterIP
   ports:
-  - port: 80
+  - name: http
+    port: 80
     targetPort: 80
   selector:
     app: userservice
@@ -31,10 +37,13 @@ kind: Service
 metadata:
   name: bookingservice
   namespace: room-management
+  labels:
+    app: bookingservice
 spec:
   type: ClusterIP
   ports:
-  - port: 80
+  - name: http
+    port: 80
     targetPort: 80
   selector:
     app: bookingservice

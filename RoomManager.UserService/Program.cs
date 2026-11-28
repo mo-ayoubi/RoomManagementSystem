@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using OpenTelemetry.Metrics;
 using RoomManager.UserService.Context; // Adjust this to your actual DbContext namespace
 
 namespace RoomManager.UserService
@@ -21,6 +22,16 @@ namespace RoomManager.UserService
             builder.Services.AddControllers();
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();
+
+            // Metrics for Prometheus (scraped at /metrics)
+            builder.Services.AddOpenTelemetry()
+                .WithMetrics(metrics =>
+                {
+                    metrics
+                        .AddMeter("UserService")
+                        .AddAspNetCoreInstrumentation()
+                        .AddPrometheusExporter();
+                });
 
             // Add CORS for frontend
             builder.Services.AddCors(options =>
@@ -54,6 +65,8 @@ namespace RoomManager.UserService
                 app.UseSwagger();
                 app.UseSwaggerUI();
             }
+
+            app.MapPrometheusScrapingEndpoint();
 
             app.UseCors();
             app.UseAuthorization();

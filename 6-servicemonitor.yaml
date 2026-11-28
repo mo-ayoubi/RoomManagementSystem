@@ -19,3 +19,47 @@ spec:
   namespaceSelector:
     matchNames:
     - room-management
+
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: userservice-monitor
+  namespace: room-management
+  labels:
+    app: userservice
+    release: prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app: userservice
+  endpoints:
+  - port: http
+    path: /metrics
+    interval: 30s
+    scrapeTimeout: 10s
+  namespaceSelector:
+    matchNames:
+    - room-management
+
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: bookingservice-monitor
+  namespace: room-management
+  labels:
+    app: bookingservice
+    release: prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app: bookingservice
+  endpoints:
+  - port: http
+    path: /metrics
+    interval: 30s
+    scrapeTimeout: 10s
+  namespaceSelector:
+    matchNames:
+    - room-management

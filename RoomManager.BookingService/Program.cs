@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using OpenTelemetry.Metrics;
 using RoomManager.BookingService.Context; // Adjust this to your actual DbContext namespace
 
 namespace RoomManager.BookingService
@@ -23,6 +24,16 @@ namespace RoomManager.BookingService
             builder.Services.AddControllers();
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();
+
+            // Metrics for Prometheus (scraped at /metrics)
+            builder.Services.AddOpenTelemetry()
+                .WithMetrics(metrics =>
+                {
+                    metrics
+                        .AddMeter("BookingService")
+                        .AddAspNetCoreInstrumentation()
+                        .AddPrometheusExporter();
+                });
 
             // Add CORS for frontend
             builder.Services.AddCors(options =>
@@ -56,6 +67,8 @@ namespace RoomManager.BookingService
                 app.UseSwagger();
                 app.UseSwaggerUI();
             }
+
+            app.MapPrometheusScrapingEndpoint();
 
             app.UseCors();
             app.UseAuthorization();
