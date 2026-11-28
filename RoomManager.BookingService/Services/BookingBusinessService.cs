@@ -133,6 +133,9 @@ namespace RoomManager.BookingService.Services
                     return ServiceResponse<BookingDto>.ErrorResponse("User already has a booking during this time slot");
                 }
 
+                var roomChanged = booking.RoomId != request.RoomId;
+                var userChanged = booking.StudentId != request.StudentId || booking.ProfessorId != request.ProfessorId;
+
                 // Update booking
                 booking.RoomId = request.RoomId;
                 booking.StudentId = request.StudentId;
@@ -142,7 +145,7 @@ namespace RoomManager.BookingService.Services
                 booking.Purpose = request.Purpose;
 
                 // Update denormalized data if room or user changed
-                if (booking.RoomId != request.RoomId)
+                if (roomChanged)
                 {
                     var roomData = await _roomServiceClient.GetRoomAsync(request.RoomId);
                     booking.RoomName = roomData?.Name;
@@ -151,7 +154,7 @@ namespace RoomManager.BookingService.Services
                 }
 
                 // Update user data if changed
-                if (booking.StudentId != request.StudentId || booking.ProfessorId != request.ProfessorId)
+                if (userChanged)
                 {
                     booking.StudentName = null;
                     booking.StudentMatriNumber = null;
