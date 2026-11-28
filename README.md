@@ -4,7 +4,7 @@
 ![Docker](https://img.shields.io/badge/Docker-Enabled-2496ED)
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-Ready-326CE5)
 
-> **Status:** Hochschulprojekt im Modul „Containerisierung und Orchestrierung von Microservices", THWS 2024/25. Schwerpunkt: Container-Deployment (Docker, Kubernetes), Database-per-Service und Monitoring mit Prometheus/Grafana. Nur der RoomService folgt einer hexagonalen Struktur. Booking- und UserService nutzen eine einfachere Controller/Service/Repository-Struktur. Unit Tests decken die Room-Domain ab.
+> **Status:** Hochschulprojekt im Modul „Containerisierung und Orchestrierung von Microservices", THWS 2024/25. Schwerpunkt: Container-Deployment (Docker, Kubernetes), Database-per-Service und Monitoring mit Prometheus/Grafana. Nur der RoomService folgt einer hexagonalen Struktur. Booking- und UserService nutzen eine einfachere Controller/Service/Repository-Struktur. Unit Tests decken die Room-Domain, den RoomService und die Buchungslogik ab.
 
 ## Projektübersicht
 
@@ -67,7 +67,7 @@ RoomManagementSystem/
 ├── RoomManager.UserService/     # User Management API
 ├── RoomManager.BookingService/  # Booking Management API
 ├── RoomManager.Shared/          # Shared DTOs and contracts
-├── RoomManagement.Tests/        # xUnit tests (Room domain)
+├── RoomManagement.Tests/        # xUnit tests (Room domain, RoomService, booking logic)
 ├── docker-compose.yml           # Local multi-container setup
 ├── Dockerfile.*                 # Per-service container images
 ├── 1-namespace.yaml ... 6-servicemonitor.yaml   # Kubernetes manifests
@@ -148,13 +148,9 @@ kubectl port-forward svc/frontend-lb 8080:80 -n room-management
 
 ## API
 
-### Swagger (Docker)
+### Swagger
 
-| Service         | Swagger UI                    |
-|-----------------|-------------------------------|
-| Room Service    | http://localhost:7001/swagger |
-| User Service    | http://localhost:7002/swagger |
-| Booking Service | http://localhost:7003/swagger |
+Swagger UI ist nur in der Development-Umgebung aktiv (siehe [Lokale Entwicklung](#lokale-entwicklung)). In Docker und Kubernetes laufen die Services mit `ASPNETCORE_ENVIRONMENT=Production` ohne Swagger. Jeder Service stellt dort `/health` (Kubernetes-Probes) und `/metrics` (Prometheus) bereit.
 
 ### Endpunkte
 

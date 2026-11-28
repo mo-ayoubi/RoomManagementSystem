@@ -65,12 +65,15 @@ namespace RoomManager.RoomService
             var app = builder.Build();
 
             // Configure pipeline
-            app.UseSwagger();
-            app.UseSwaggerUI(c =>
+            if (app.Environment.IsDevelopment())
             {
-                c.SwaggerEndpoint("/swagger/v1/swagger.json", "Room Management API");
-                c.RoutePrefix = "swagger";
-            });
+                app.UseSwagger();
+                app.UseSwaggerUI(c =>
+                {
+                    c.SwaggerEndpoint("/swagger/v1/swagger.json", "Room Management API");
+                    c.RoutePrefix = "swagger";
+                });
+            }
 
             // Add Prometheus metrics endpoint
             app.MapPrometheusScrapingEndpoint();

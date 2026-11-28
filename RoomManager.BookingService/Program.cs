@@ -24,6 +24,7 @@ namespace RoomManager.BookingService
             builder.Services.AddControllers();
             builder.Services.AddEndpointsApiExplorer();
             builder.Services.AddSwaggerGen();
+            builder.Services.AddHealthChecks();
 
             // Metrics for Prometheus (scraped at /metrics)
             builder.Services.AddOpenTelemetry()
@@ -50,14 +51,9 @@ namespace RoomManager.BookingService
                 app.UseSwagger();
                 app.UseSwaggerUI();
             }
-            else
-            {
-                // Still enable Swagger in production for Docker (optional)
-                app.UseSwagger();
-                app.UseSwaggerUI();
-            }
 
             app.MapPrometheusScrapingEndpoint();
+            app.MapHealthChecks("/health");
 
             app.UseAuthorization();
             app.MapControllers();
