@@ -1,0 +1,221 @@
+﻿@page "/people"
+@using RoomManagement.Frontend.Services
+@using RoomManager.Shared.DTOs
+@using Radzen
+@using Radzen.Blazor
+@using RoomManager.Shared.DTOs.UserDto
+@inject StudentService StudentService
+@inject ProfessorService ProfessorService
+@inject NotificationService NotificationService
+@inject DialogService DialogService
+@inject IJSRuntime JSRuntime
+
+<PageTitle>People Management</PageTitle>
+
+<div class="people-container">
+    <!-- Header Section -->
+    <div class="header-section">
+        <RadzenCard>
+            <div class="header-content">
+                <div class="header-info">
+                    <RadzenText TextStyle="TextStyle.H3" Text="People Management" Style="margin: 0; font-weight: 900;" />
+                    <RadzenText TextStyle="TextStyle.Body1" Text="Manage students and professors"
+                                Style="color: #6b7280; margin: 0.5rem 0 0 0;" />
+                </div>
+                <div class="header-actions">
+                    <RadzenButton Click="@OpenAddStudentDialog" Icon="school" Text="Add Student"
+                                  ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Medium" />
+                    <RadzenButton Click="@OpenAddProfessorDialog" Icon="person" Text="Add Professor"
+                                  ButtonStyle="ButtonStyle.Secondary" Size="ButtonSize.Medium" />
+                </div>
+            </div>
+        </RadzenCard>
+    </div>
+
+    <!-- Global Filters -->
+    <div class="filters-section" style="margin-bottom: 2rem;">
+        <RadzenCard Style="padding: 1rem;">
+            <RadzenRow Gap="1rem" AlignItems="AlignItems.Center">
+                <RadzenColumn Size="12" SizeMD="3">
+                    <RadzenLabel Text="View Mode" Style="font-weight: 600; margin-bottom: 0.5rem;" />
+                    <RadzenSelectBar @bind-Value="@viewMode" TextProperty="Text" ValueProperty="Value"
+                                     Data="@viewModeOptions" Size="ButtonSize.Medium" />
+                </RadzenColumn>
+
+                <RadzenColumn Size="6" SizeMD="2">
+                    <RadzenLabel Text="Page Size" Style="font-weight: 600; margin-bottom: 0.5rem;" />
+                    <RadzenDropDown Data="@pageSizeOptions" @bind-Value="@PageSize"
+                                    TextProperty="Label" ValueProperty="Value"
+                                    Change="@OnPageSizeChanged" Placeholder="Select Page Size"
+                                    Style="width: 100%;" />
+                </RadzenColumn>
+
+                <RadzenColumn Size="12" SizeMD="4">
+                    <RadzenLabel Text="Global Search" Style="font-weight: 600; margin-bottom: 0.5rem;" />
+                    <RadzenTextBox @bind-Value="@globalSearchTerm" @bind-Value:after="ApplyGlobalFilter"
+                                   Placeholder="Search by name, email, or student number..." Style="width: 100%;" />
+                </RadzenColumn>
+
+                <RadzenColumn Size="6" SizeMD="3">
+                    <RadzenLabel Text="Statistics" Style="font-weight: 600; margin-bottom: 0.5rem;" />
+                    <div style="display: flex; gap: 1rem;">
+                        <RadzenBadge BadgeStyle="BadgeStyle.Info" Text="@($"Students: {filteredStudents.Count}")" />
+                        <RadzenBadge BadgeStyle="BadgeStyle.Success" Text="@($"Professors: {filteredProfessors.Count}")" />
+                    </div>
+                </RadzenColumn>
+            </RadzenRow>
+        </RadzenCard>
+    </div>
+
+    <!-- Loading State -->
+    @if (loading)
+    {
+        <RadzenCard Style="padding: 4rem 2rem; text-align: center;">
+            <RadzenProgressBar Mode="ProgressBarMode.Indeterminate" Style="margin-bottom: 1rem;" />
+            <RadzenText TextStyle="TextStyle.H6" Text="Loading people data..." />
+        </RadzenCard>
+    }
+    else
+    {
+        <!-- Students Grid -->
+        @if (viewMode == "students" || viewMode == "both")
+        {
+            <div class="grid-section" style="margin-bottom: 2rem;">
+                <RadzenCard>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding: 0 0.5rem;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <RadzenIcon Icon="school" Style="color: #3b82f6;" />
+                            <RadzenText TextStyle="TextStyle.H5" Text="Students" Style="margin: 0;" />
+                        </div>
+                        <RadzenBadge BadgeStyle="BadgeStyle.Info" Text="@filteredStudents.Count.ToString()" />
+                    </div>
+
+                    <RadzenDataGrid @ref="studentsGrid" TItem="StudentDto"
+                                    Data="@filteredStudents"
+                                    Count="@filteredStudents.Count"
+                                    AllowPaging="true"
+                                    PageSize="@PageSize"
+                                    AllowSorting="true"
+                                    AllowFiltering="true"
+                                    FilterMode="FilterMode.Advanced"
+                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                    AllowColumnResize="true"
+                                    AllowColumnReorder="true"
+                                    ColumnWidth="150px"
+                                    Style="height: 400px;"
+                                    EmptyText="No students found">
+
+                        <Columns>
+                            <RadzenDataGridColumn TItem="StudentDto" Property="@nameof(StudentDto.FirstName)" Title="First Name" Width="120px" />
+                            <RadzenDataGridColumn TItem="StudentDto" Property="@nameof(StudentDto.LastName)" Title="Last Name" Width="120px" />
+                            <RadzenDataGridColumn TItem="StudentDto" Property="@nameof(StudentDto.MatriNumber)" Title="Student Number" Width="130px">
+                                <Template Context="student">
+                                    <RadzenBadge BadgeStyle="BadgeStyle.Light" Text="@student.MatriNumber" />
+                                </Template>
+                            </RadzenDataGridColumn>
+                            <RadzenDataGridColumn TItem="StudentDto" Property="@nameof(StudentDto.Email)" Title="Email" Width="200px">
+                                <Template Context="student">
+                                    <a href="mailto:@student.Email" target="_blank" style="color: #3b82f6; text-decoration: none;">
+                                        @student.Email
+                                    </a>
+                                </Template>
+                            </RadzenDataGridColumn>
+                            <RadzenDataGridColumn TItem="StudentDto" Property="@nameof(StudentDto.FullName)" Title="Full Name" Width="180px" />
+
+                            <RadzenDataGridColumn TItem="StudentDto" Context="student" Filterable="false" Sortable="false"
+                                                  TextAlign="TextAlign.Center" Width="120px" Title="Actions">
+                                <Template Context="student">
+                                    <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Info" Variant="Variant.Flat"
+                                                  Size="ButtonSize.Small" Click="@(() => OpenEditStudentDialog(student))"
+                                                  title="Edit Student" />
+                                    <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Flat"
+                                                  Size="ButtonSize.Small" Click="@(() => DeleteStudent(student))"
+                                                  title="Delete Student" />
+                                </Template>
+                            </RadzenDataGridColumn>
+                        </Columns>
+                    </RadzenDataGrid>
+                </RadzenCard>
+            </div>
+        }
+
+        <!-- Professors Grid -->
+        @if (viewMode == "professors" || viewMode == "both")
+        {
+            <div class="grid-section">
+                <RadzenCard>
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; padding: 0 0.5rem;">
+                        <div style="display: flex; align-items: center; gap: 0.5rem;">
+                            <RadzenIcon Icon="person" Style="color: #059669;" />
+                            <RadzenText TextStyle="TextStyle.H5" Text="Professors" Style="margin: 0;" />
+                        </div>
+                        <RadzenBadge BadgeStyle="BadgeStyle.Success" Text="@filteredProfessors.Count.ToString()" />
+                    </div>
+
+                    <RadzenDataGrid @ref="professorsGrid" TItem="ProfessorDto"
+                                    Data="@filteredProfessors"
+                                    Count="@filteredProfessors.Count"
+                                    AllowPaging="true"
+                                    PageSize="@PageSize"
+                                    AllowSorting="true"
+                                    AllowFiltering="true"
+                                    FilterMode="FilterMode.Advanced"
+                                    FilterCaseSensitivity="FilterCaseSensitivity.CaseInsensitive"
+                                    AllowColumnResize="true"
+                                    AllowColumnReorder="true"
+                                    ColumnWidth="150px"
+                                    Style="height: 400px;"
+                                    EmptyText="No professors found">
+
+                        <Columns>
+                            <RadzenDataGridColumn TItem="ProfessorDto" Property="@nameof(ProfessorDto.FirstName)" Title="First Name" Width="120px" />
+                            <RadzenDataGridColumn TItem="ProfessorDto" Property="@nameof(ProfessorDto.LastName)" Title="Last Name" Width="120px" />
+                            <RadzenDataGridColumn TItem="ProfessorDto" Property="@nameof(ProfessorDto.Email)" Title="Email" Width="200px">
+                                <Template Context="professor">
+                                    <RadzenLink Text="@professor.Email" Path="@($"mailto:{professor.Email}")" Target="_blank" />
+                                </Template>
+                            </RadzenDataGridColumn>
+                            <RadzenDataGridColumn TItem="ProfessorDto" Property="@nameof(ProfessorDto.Department)" Title="Department" Width="150px">
+                                <Template Context="professor">
+                                    @if (!string.IsNullOrEmpty(professor.Department))
+                                    {
+                                        <RadzenBadge BadgeStyle="BadgeStyle.Warning" Text="@professor.Department" />
+                                    }
+                                    else
+                                    {
+                                        <RadzenText TextStyle="TextStyle.Caption" Text="Not specified" Style="color: #9ca3af;" />
+                                    }
+                                </Template>
+                            </RadzenDataGridColumn>
+                            <RadzenDataGridColumn TItem="ProfessorDto" Property="@nameof(ProfessorDto.Title)" Title="Title" Width="100px">
+                                <Template Context="professor">
+                                    @if (!string.IsNullOrEmpty(professor.Title))
+                                    {
+                                        <RadzenBadge BadgeStyle="BadgeStyle.Secondary" Text="@professor.Title" />
+                                    }
+                                    else
+                                    {
+                                        <RadzenText TextStyle="TextStyle.Caption" Text="Not specified" Style="color: #9ca3af;" />
+                                    }
+                                </Template>
+                            </RadzenDataGridColumn>
+                            <RadzenDataGridColumn TItem="ProfessorDto" Property="@nameof(ProfessorDto.FullName)" Title="Full Name" Width="180px" />
+
+                            <RadzenDataGridColumn TItem="ProfessorDto" Context="professor" Filterable="false" Sortable="false"
+                                                  TextAlign="TextAlign.Center" Width="120px" Title="Actions">
+                                <Template Context="professor">
+                                    <RadzenButton Icon="edit" ButtonStyle="ButtonStyle.Info" Variant="Variant.Flat"
+                                                  Size="ButtonSize.Small" Click="@(() => OpenEditProfessorDialog(professor))"
+                                                  title="Edit Professor" />
+                                    <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Flat"
+                                                  Size="ButtonSize.Small" Click="@(() => DeleteProfessor(professor))"
+                                                  title="Delete Professor" />
+                                </Template>
+                            </RadzenDataGridColumn>
+                        </Columns>
+                    </RadzenDataGrid>
+                </RadzenCard>
+            </div>
+        }
+    }
+</div>

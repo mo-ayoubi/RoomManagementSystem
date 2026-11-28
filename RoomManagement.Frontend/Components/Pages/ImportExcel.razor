@@ -1,0 +1,263 @@
+﻿@page "/import"
+@using RoomManagement.Frontend.Services
+@using RoomManager.Shared.DTOs
+@using Radzen
+@using Radzen.Blazor
+@using System.IO
+@inject NotificationService NotificationService
+@inject ImportService ImportService
+@inject IJSRuntime JSRuntime
+
+<PageTitle>Import Excel Files - Room Management</PageTitle>
+
+<div class="import-container">
+    <!-- Header Section -->
+    <div class="header-section">
+        <RadzenCard>
+            <div class="header-content">
+                <div class="header-info">
+                    <RadzenText TextStyle="TextStyle.H3" Text="Import Excel Files" Style="margin: 0; font-weight: 900;" />
+                    <RadzenText TextStyle="TextStyle.Body1" Text="Bulk import students and professors from Excel files"
+                        Style="color: #6b7280; margin: 0.5rem 0 0 0;" />
+                </div>
+                <RadzenButton Click="@ShowTemplateDialog" Icon="download" Text="show template"
+                    ButtonStyle="ButtonStyle.Secondary" Size="ButtonSize.Medium" />
+            </div>
+        </RadzenCard>
+    </div>
+
+    <!-- Import Type Selection -->
+    <div class="import-type-section">
+        <RadzenCard>
+            <RadzenText TextStyle="TextStyle.H5" Text="Select Import Type" Style="margin: 0 0 1rem 0;" />
+            <RadzenSelectBar @bind-Value="@importType" TextProperty="Text" ValueProperty="Value"
+                Data="@importTypeOptions" Size="ButtonSize.Medium" />
+        </RadzenCard>
+    </div>
+
+    <!-- File Upload Section -->
+    <div class="upload-section">
+        <RadzenCard>
+            <RadzenText TextStyle="TextStyle.H5" Text="Upload Excel Files" Style="margin: 0 0 1rem 0;" />
+            
+            <RadzenUpload @ref="uploadComponent"
+                ChooseText="Drag files here or click to browse"
+                Auto="false"
+                Multiple="true"
+                MaxFileSize="10485760"
+                Accept=".xlsx,.xls"
+                Change="@OnFileChange"
+                Style="height: 200px; border: 2px dashed #d1d5db; border-radius: 0.75rem; background: #f9fafb;" />
+
+            @if (uploadedFiles.Any())
+            {
+                <div style="margin-top: 1.5rem;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                        <RadzenText TextStyle="TextStyle.Subtitle1" Text="@($"Selected Files ({uploadedFiles.Count})")" Style="margin: 0;" />
+                        <div style="display: flex; gap: 0.5rem;">
+                            <RadzenButton Text="Select All" Icon="select_all" Click="@SelectAllFiles"
+                                Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" />
+                            <RadzenButton Text="Clear All" Icon="clear_all" Click="@ClearAllFiles"
+                                Size="ButtonSize.Small" ButtonStyle="ButtonStyle.Light" />
+                        </div>
+                    </div>
+
+                    <RadzenStack Gap="0.5rem" Style="max-height: 300px; overflow-y: auto;">
+                        @foreach (var file in uploadedFiles)
+                        {
+                            <RadzenCard class="@GetCardCssClass(file)">
+                                <div style="display: flex; align-items: center; gap: 1rem;">
+                                    <RadzenCheckBox @bind-Value="file.IsSelected" TValue="bool" />
+                                    <RadzenIcon Icon="insert_drive_file" Style="color: #059669;" />
+                                    <div style="flex: 1;">
+                                        <RadzenText TextStyle="TextStyle.Subtitle2" Text="@file.Name" Style="margin: 0;" />
+                                        <RadzenText TextStyle="TextStyle.Caption" Text="@($"Size: {FormatFileSize(file.Size)}")"
+                                                    Style="margin: 0; color: #6b7280;" />
+                                    </div>
+                                    <RadzenButton Icon="delete" ButtonStyle="ButtonStyle.Danger" Variant="Variant.Text"
+                                                  Size="ButtonSize.Small" Click="@(() => RemoveFile(file))" />
+                                </div>
+                            </RadzenCard>
+                        }
+                    </RadzenStack>
+
+                    <div style="margin-top: 1rem; text-align: center;">
+                        <RadzenButton Text="@($"Import {uploadedFiles.Count(f => f.IsSelected)} Selected Files")" 
+                            Icon="upload" Click="@ImportSelectedFiles"
+                            ButtonStyle="ButtonStyle.Primary" Size="ButtonSize.Large"
+                            Disabled="@(isImporting || !uploadedFiles.Any(f => f.IsSelected))" />
+                    </div>
+                </div>
+            }
+        </RadzenCard>
+    </div>
+
+    <!-- Import Progress -->
+    @if (isImporting)
+    {
+        <div class="progress-section">
+            <RadzenCard>
+                <RadzenText TextStyle="TextStyle.H5" Text="Import Progress" Style="margin: 0 0 1rem 0;" />
+                <RadzenProgressBar Value="@importProgress" Max="100" Style="margin-bottom: 1rem;" />
+                <RadzenText Text="@importStatus" Style="color: #6b7280;" />
+            </RadzenCard>
+        </div>
+    }
+
+    <!-- Import Results -->
+    @if (importResults != null)
+    {
+        <div class="results-section">
+            <RadzenCard>
+                <RadzenText TextStyle="TextStyle.H5" Text="Import Results" Style="margin: 0 0 1.5rem 0;" />
+
+                <RadzenRow Gap="1rem" style="margin-bottom: 1.5rem;">
+                    <RadzenColumn Size="4">
+                        <RadzenCard Style="background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); border: none;">
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <RadzenIcon Icon="check_circle" Style="color: #065f46; font-size: 1.5rem;" />
+                                <div>
+                                    <RadzenText TextStyle="TextStyle.H6" Text="@importResults.SuccessCount.ToString()" 
+                                        Style="margin: 0; color: #065f46;" />
+                                    <RadzenText TextStyle="TextStyle.Caption" Text="Successfully Imported" 
+                                        Style="margin: 0; color: #065f46;" />
+                                </div>
+                            </div>
+                        </RadzenCard>
+                    </RadzenColumn>
+                    
+                    <RadzenColumn Size="4">
+                        <RadzenCard Style="background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%); border: none;">
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <RadzenIcon Icon="error" Style="color: #991b1b; font-size: 1.5rem;" />
+                                <div>
+                                    <RadzenText TextStyle="TextStyle.H6" Text="@importResults.ErrorCount.ToString()" 
+                                        Style="margin: 0; color: #991b1b;" />
+                                    <RadzenText TextStyle="TextStyle.Caption" Text="Failed to Import" 
+                                        Style="margin: 0; color: #991b1b;" />
+                                </div>
+                            </div>
+                        </RadzenCard>
+                    </RadzenColumn>
+                    
+                    <RadzenColumn Size="4">
+                        <RadzenCard Style="background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%); border: none;">
+                            <div style="display: flex; align-items: center; gap: 0.5rem;">
+                                <RadzenIcon Icon="info" Style="color: #1e40af; font-size: 1.5rem;" />
+                                <div>
+                                    <RadzenText TextStyle="TextStyle.H6" Text="@importResults.TotalCount.ToString()" 
+                                        Style="margin: 0; color: #1e40af;" />
+                                    <RadzenText TextStyle="TextStyle.Caption" Text="Total Processed" 
+                                        Style="margin: 0; color: #1e40af;" />
+                                </div>
+                            </div>
+                        </RadzenCard>
+                    </RadzenColumn>
+                </RadzenRow>
+
+                @if (importResults.Errors.Any())
+                {
+                    <RadzenText TextStyle="TextStyle.Subtitle1" Text="@($"Errors ({importResults.Errors.Count})")" 
+                        Style="margin: 0 0 1rem 0; color: #991b1b;" />
+                    <RadzenCard Style="background: #fef2f2; border: 1px solid #fecaca; max-height: 300px; overflow-y: auto;">
+                        <RadzenStack Gap="0.5rem">
+                            @foreach (var error in importResults.Errors)
+                            {
+                                <div style="display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem; background: white; border-radius: 0.375rem;">
+                                    <RadzenIcon Icon="error" Style="color: #dc2626;" />
+                                    <RadzenText TextStyle="TextStyle.Caption" 
+                                        Text="@($"{error.FileName} - Row {error.Row}: {error.Message}")" 
+                                        Style="margin: 0; color: #991b1b;" />
+                                </div>
+                            }
+                        </RadzenStack>
+                    </RadzenCard>
+                }
+
+                <div style="margin-top: 1.5rem; text-align: center;">
+                    <RadzenButton Text="Clear Results" Icon="refresh" Click="@ClearResults"
+                        ButtonStyle="ButtonStyle.Light" Size="ButtonSize.Medium" />
+                </div>
+            </RadzenCard>
+        </div>
+    }
+
+    <!-- Help Section -->
+    <div class="help-section">
+        <RadzenCard>
+            <RadzenText TextStyle="TextStyle.H5" Text="Import Guidelines" Style="margin: 0 0 1rem 0;" />
+            
+            <RadzenTabs>
+                <Tabs>
+                    <RadzenTabsItem Text="Students Format">
+                        <RadzenStack Gap="1rem" Style="margin-top: 1rem;">
+                            <RadzenAlert AlertStyle="AlertStyle.Info" Shade="Shade.Light">
+                                <RadzenText Text="Required Excel format for student import:" Style="font-weight: 600;" />
+                            </RadzenAlert>
+                            <div style="background: #f8fafc; padding: 1rem; border-radius: 0.5rem; border: 1px solid #e2e8f0;">
+                                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; margin-bottom: 0.5rem; font-weight: 600; color: #374151;">
+                                    <div>Column A</div>
+                                    <div>Column B</div>
+                                    <div>Column C</div>
+                                    <div>Column D</div>
+                                </div>
+                                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem; font-family: monospace; color: #6b7280;">
+                                    <div>FirstName</div>
+                                    <div>LastName</div>
+                                    <div>MatriNumber</div>
+                                    <div>Email</div>
+                                </div>
+                            </div>
+                            <RadzenText Text="• All fields are required" Style="color: #dc2626;" />
+                            <RadzenText Text="• MatriNumber must be unique" Style="color: #dc2626;" />
+                            <RadzenText Text="• Email must be valid format" Style="color: #dc2626;" />
+                        </RadzenStack>
+                    </RadzenTabsItem>
+                    
+                    <RadzenTabsItem Text="Professors Format">
+                        <RadzenStack Gap="1rem" Style="margin-top: 1rem;">
+                            <RadzenAlert AlertStyle="AlertStyle.Info" Shade="Shade.Light">
+                                <RadzenText Text="Required Excel format for professor import:" Style="font-weight: 600;" />
+                            </RadzenAlert>
+                            <div style="background: #f8fafc; padding: 1rem; border-radius: 0.5rem; border: 1px solid #e2e8f0;">
+                                <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; margin-bottom: 0.5rem; font-weight: 600; color: #374151;">
+                                    <div>Column A</div>
+                                    <div>Column B</div>
+                                    <div>Column C</div>
+                                    <div>Column D</div>
+                                    <div>Column E</div>
+                                </div>
+                                <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; font-family: monospace; color: #6b7280;">
+                                    <div>FirstName</div>
+                                    <div>LastName</div>
+                                    <div>Email</div>
+                                    <div>Department</div>
+                                    <div>Title</div>
+                                </div>
+                            </div>
+                            <RadzenText Text="• FirstName, LastName, and Email are required" Style="color: #dc2626;" />
+                            <RadzenText Text="• Department and Title are optional" Style="color: #059669;" />
+                            <RadzenText Text="• Email must be valid format" Style="color: #dc2626;" />
+                        </RadzenStack>
+                    </RadzenTabsItem>
+                    
+                    <RadzenTabsItem Text="General Rules">
+                        <RadzenStack Gap="1rem" Style="margin-top: 1rem;">
+                            <RadzenAlert AlertStyle="AlertStyle.Warning" Shade="Shade.Light">
+                                <RadzenText Text="Important guidelines for successful import:" Style="font-weight: 600;" />
+                            </RadzenAlert>
+                            <div>
+                                <RadzenText Text="📋 First row must contain column headers" />
+                                <RadzenText Text="📁 Supported file formats: .xlsx, .xls" />
+                                <RadzenText Text="📏 Maximum file size: 10 MB" />
+                                <RadzenText Text="📊 Empty rows will be skipped automatically" />
+                                <RadzenText Text="🔍 Duplicate emails will be rejected" />
+                                <RadzenText Text="⚠️ Invalid data will be reported in error list" />
+                            </div>
+                        </RadzenStack>
+                    </RadzenTabsItem>
+                </Tabs>
+            </RadzenTabs>
+        </RadzenCard>
+    </div>
+</div>
