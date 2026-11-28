@@ -2,18 +2,12 @@ using Microsoft.EntityFrameworkCore;
 using RoomManager.RoomService.Infrastructure.Persistence;
 using System.Reflection;
 using OpenTelemetry.Metrics;
-using OpenTelemetry.Trace;
-using System.Diagnostics.Metrics;
 using RoomManager.RoomService.Infrastructure;
 
 namespace RoomManager.RoomService
 {
     public class Program
     {
-        // Custom metrics
-        private static readonly Meter Meter = new("RoomService");
-        private static readonly Counter<long> RequestCounter = Meter.CreateCounter<long>("http_requests_total");
-
         public static void Main(string[] args)
         {
             var builder = WebApplication.CreateBuilder(args);
@@ -27,7 +21,7 @@ namespace RoomManager.RoomService
 
             var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 
-            // Add OpenTelemetry - Minimale Version
+            // Metrics for Prometheus (scraped at /metrics)
             builder.Services.AddOpenTelemetry()
                 .WithMetrics(metrics =>
                 {
@@ -37,7 +31,7 @@ namespace RoomManager.RoomService
                         .AddPrometheusExporter();
                 });
 
-            // Services registrieren
+            // Register services
             builder.Services.AddDbContext<RoomDbContext>(options =>
                 options.UseMySql(
                     connectionString,

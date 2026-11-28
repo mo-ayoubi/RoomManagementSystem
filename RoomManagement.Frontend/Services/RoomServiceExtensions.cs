@@ -1,4 +1,4 @@
-﻿// Extension Methods für bessere Usability
+﻿// Convenience extension methods for RoomService
 using RoomManagement.Frontend.Services;
 using RoomManager.Shared.DTOs.RoomDto;
 

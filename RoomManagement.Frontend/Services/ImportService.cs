@@ -266,7 +266,7 @@ namespace RoomManagement.Frontend.Services
         }
 
         private List<string> ValidateStudent(string firstName, string lastName, string matriNumber, string email,
-            HashSet<string> existingEmails, HashSet<string> existingMatriNumbers)
+            HashSet<string?> existingEmails, HashSet<string?> existingMatriNumbers)
         {
             var errors = new List<string>();
 
@@ -291,7 +291,7 @@ namespace RoomManagement.Frontend.Services
             return errors;
         }
 
-        private List<string> ValidateProfessor(string firstName, string lastName, string email, HashSet<string> existingEmails)
+        private List<string> ValidateProfessor(string firstName, string lastName, string email, HashSet<string?> existingEmails)
         {
             var errors = new List<string>();
 

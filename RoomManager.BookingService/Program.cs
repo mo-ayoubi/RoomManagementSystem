@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using OpenTelemetry.Metrics;
-using RoomManager.BookingService.Context; // Adjust this to your actual DbContext namespace
+using RoomManager.BookingService.Context;
 
 namespace RoomManager.BookingService
 {
@@ -65,7 +65,7 @@ namespace RoomManager.BookingService
             // Apply EF migrations BEFORE app.Run()
             using (var scope = app.Services.CreateScope())
             {
-                var dbContext = scope.ServiceProvider.GetRequiredService<BookingDbContext>(); // Adjust to your actual DbContext class name
+                var dbContext = scope.ServiceProvider.GetRequiredService<BookingDbContext>();
                 var logger = scope.ServiceProvider.GetRequiredService<ILogger<Program>>();
 
                 try

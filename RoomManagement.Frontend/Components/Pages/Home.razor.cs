@@ -35,7 +35,7 @@ namespace RoomManagement.Frontend.Components.Pages
                 if (_selectedPeriod != value)
                 {
                     _selectedPeriod = value;
-                    OnPeriodChanged();
+                    _ = OnPeriodChanged();
                 }
             }
         }

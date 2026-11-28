@@ -3,7 +3,7 @@ using RoomManager.Shared.DTOs.RoomDto;
 
 public class RoomServiceWithRetry
 {
-    // Retry Policy für robustere Kommunikation
+    // Retry policy for more resilient calls to the RoomService
     private readonly RoomService _roomService;
     private readonly ILogger<RoomServiceWithRetry> _logger;
     private const int MaxRetries = 3;

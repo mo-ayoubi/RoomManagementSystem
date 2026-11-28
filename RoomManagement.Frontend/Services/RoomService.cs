@@ -31,7 +31,7 @@ namespace RoomManagement.Frontend.Services
             }
         }
 
-        // Erweiterte Versionen mit besserer Error Handling
+        // Variants with more detailed error handling
         public async Task<(List<RoomDto> Rooms, string? ErrorMessage)> GetAllWithErrorAsync()
         {
             try
@@ -109,7 +109,7 @@ namespace RoomManagement.Frontend.Services
             }
         }
 
-        // Neue Methoden für erweiterte Funktionalität
+        // Additional queries
         public async Task<List<RoomDto>> GetByTypeAsync(string type)
         {
             try

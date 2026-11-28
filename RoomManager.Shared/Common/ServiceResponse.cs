@@ -13,7 +13,7 @@ namespace RoomManager.Shared.Common
         public string? Message { get; set; }
         public List<string> Errors { get; set; } = new();
 
-        public static ServiceResponse<T> SuccessResponse(T data)
+        public static ServiceResponse<T> SuccessResponse(T? data)
         {
             return new ServiceResponse<T>
             {
