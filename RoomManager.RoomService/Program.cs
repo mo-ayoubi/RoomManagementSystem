@@ -68,15 +68,6 @@ namespace RoomManager.RoomService
                 });
             });
 
-            // CORS
-            builder.Services.AddCors(options =>
-            {
-                options.AddDefaultPolicy(policy =>
-                {
-                    policy.AllowAnyOrigin().AllowAnyMethod().AllowAnyHeader();
-                });
-            });
-
             var app = builder.Build();
 
             // Configure pipeline
@@ -94,7 +85,6 @@ namespace RoomManager.RoomService
             app.MapHealthChecks("/health");
             app.MapHealthChecks("/health/ready");
 
-            app.UseCors();
             app.UseAuthorization();
             app.MapControllers();
 

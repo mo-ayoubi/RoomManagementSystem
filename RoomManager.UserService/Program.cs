@@ -33,17 +33,6 @@ namespace RoomManager.UserService
                         .AddPrometheusExporter();
                 });
 
-            // Add CORS for frontend
-            builder.Services.AddCors(options =>
-            {
-                options.AddDefaultPolicy(policy =>
-                {
-                    policy.AllowAnyOrigin()
-                          .AllowAnyMethod()
-                          .AllowAnyHeader();
-                });
-            });
-
             // Add logging
             builder.Services.AddLogging(logging =>
             {
@@ -68,7 +57,6 @@ namespace RoomManager.UserService
 
             app.MapPrometheusScrapingEndpoint();
 
-            app.UseCors();
             app.UseAuthorization();
             app.MapControllers();
 

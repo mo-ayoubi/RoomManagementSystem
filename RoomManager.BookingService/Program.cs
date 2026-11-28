@@ -35,17 +35,6 @@ namespace RoomManager.BookingService
                         .AddPrometheusExporter();
                 });
 
-            // Add CORS for frontend
-            builder.Services.AddCors(options =>
-            {
-                options.AddDefaultPolicy(policy =>
-                {
-                    policy.AllowAnyOrigin()
-                          .AllowAnyMethod()
-                          .AllowAnyHeader();
-                });
-            });
-
             // Add logging
             builder.Services.AddLogging(logging =>
             {
@@ -70,7 +59,6 @@ namespace RoomManager.BookingService
 
             app.MapPrometheusScrapingEndpoint();
 
-            app.UseCors();
             app.UseAuthorization();
             app.MapControllers();
 
