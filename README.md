@@ -4,9 +4,7 @@
 ![Docker](https://img.shields.io/badge/Docker-Enabled-2496ED)
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-Ready-326CE5)
 
-> **Academic Project:** Dieses Projekt wurde ausschließlich für den Kurs "Containerisierung und Orchestrierung von Microservices" entwickelt und demonstriert Cloud-Native Entwicklungspraktiken.
-
-> **Status:** University project for the course "Containerisation and Orchestration of Microservices", 2024–2025. Focus was on container deployment (Docker/Kubernetes), one-database-per-service architecture, and observability with Prometheus/Grafana. Only RoomService follows a hexagonal layout — Booking- and UserService use a lighter Controllers/Services/Repositories layout. Unit test coverage is intentionally limited to the RoomService domain layer.
+> **Status:** Hochschulprojekt im Modul „Containerisierung und Orchestrierung von Microservices", THWS 2024/25. Schwerpunkt: Container-Deployment (Docker, Kubernetes), Database-per-Service und Monitoring mit Prometheus/Grafana. Nur der RoomService folgt einer hexagonalen Struktur. Booking- und UserService nutzen eine einfachere Controller/Service/Repository-Struktur. Unit Tests decken die Room-Domain ab.
 
 ## Projektübersicht
 
@@ -18,7 +16,7 @@ Microservice-basierte Webanwendung zur Verwaltung von Räumen, Benutzern und Buc
 - Verwaltung von Studenten und Professoren
 - Zeitbasierte Buchungen mit Konfliktprüfung
 - Dashboard mit Live-Statistiken
-- Excel-Import und -Export
+- Excel-Import von Studenten und Professoren im Frontend (EPPlus)
 
 ## Systemarchitektur
 
@@ -26,10 +24,6 @@ Microservice-basierte Webanwendung zur Verwaltung von Räumen, Benutzern und Buc
 graph TB
     subgraph "Frontend Layer"
         FE[Blazor Server Frontend<br/>:80]
-    end
-
-    subgraph "API Gateway Layer"
-        GW[API Gateway<br/>Load Balancer]
     end
 
     subgraph "Microservices Layer"
@@ -48,10 +42,11 @@ graph TB
         SH[Shared Library<br/>DTOs & Contracts]
     end
 
-    FE --> GW
-    GW --> RS
-    GW --> US
-    GW --> BS
+    FE --> RS
+    FE --> US
+    FE --> BS
+    BS --> RS
+    BS --> US
 
     RS --> RDB
     US --> UDB
@@ -117,9 +112,9 @@ dotnet ef database update --project RoomManager.RoomService
 dotnet ef database update --project RoomManager.UserService
 dotnet ef database update --project RoomManager.BookingService
 
-dotnet run --project RoomManager.RoomService &
-dotnet run --project RoomManager.UserService &
-dotnet run --project RoomManager.BookingService &
+dotnet run --project RoomManager.RoomService --launch-profile https &
+dotnet run --project RoomManager.UserService --launch-profile https &
+dotnet run --project RoomManager.BookingService --launch-profile https &
 dotnet run --project RoomManagement.Frontend
 
 # Swagger:
@@ -148,67 +143,90 @@ helm install mysql-room bitnami/mysql \
 kubectl apply -f .
 
 kubectl get pods -n room-management
-kubectl port-forward svc/frontend 8080:80 -n room-management
+kubectl port-forward svc/frontend-lb 8080:80 -n room-management
 ```
 
 ## API
 
-### Swagger
+### Swagger (Docker)
 
-| Service         | Swagger UI                      | Base URL                      |
-|-----------------|---------------------------------|-------------------------------|
-| Room Service    | http://localhost:7001/swagger   | `/api/room`                   |
-| User Service    | http://localhost:7002/swagger   | `/api/{students\|professors}` |
-| Booking Service | http://localhost:7003/swagger   | `/api/booking`                |
+| Service         | Swagger UI                    |
+|-----------------|-------------------------------|
+| Room Service    | http://localhost:7001/swagger |
+| User Service    | http://localhost:7002/swagger |
+| Booking Service | http://localhost:7003/swagger |
 
-### Beispiel-Endpunkte
+### Endpunkte
+
+Alle Controller nutzen die Route `api/[controller]`.
 
 ```http
-# Rooms
-GET  /api/room
-POST /api/room
-     {
-       "name": "Conference Room A",
-       "type": "Conference",
-       "capacity": 20,
-       "location": "Building 1, Floor 2"
-     }
-GET  /api/room/capacity/15
-GET  /api/room/{id}/availability?start=2024-01-15T09:00&end=2024-01-15T11:00
+# Room Service
+GET    /api/room
+GET    /api/room/{id}
+GET    /api/room/type/{type}
+GET    /api/room/capacity/{minCapacity}
+POST   /api/room
+       {
+         "name": "Konferenzraum A",
+         "capacity": 20,
+         "type": "Conference",
+         "location": "Gebäude 1, 2. OG",
+         "description": "Beamer und Whiteboard"
+       }
+PUT    /api/room/{id}
+DELETE /api/room/{id}
 
-# Users
-GET  /api/students
-POST /api/professors
-POST /api/import/students/excel     # multipart/form-data
+# User Service
+GET    /api/student
+GET    /api/student/{id}
+GET    /api/student/matri/{matriNumber}
+POST   /api/student
+PUT    /api/student/{id}
+DELETE /api/student/{id}
 
-# Bookings
-POST /api/booking
-     {
-       "roomId":    "guid",
-       "studentId": "guid",
-       "startTime": "2024-01-15T09:00:00Z",
-       "endTime":   "2024-01-15T11:00:00Z",
-       "purpose":   "Study Group Meeting"
-     }
-GET  /api/booking/room/{roomId}
-GET  /api/booking/conflicts?roomId={id}&start={dt}&end={dt}
+GET    /api/professor
+GET    /api/professor/{id}
+GET    /api/professor/department/{department}
+POST   /api/professor
+PUT    /api/professor/{id}
+DELETE /api/professor/{id}
+
+# Booking Service
+GET    /api/booking
+GET    /api/booking/{id}
+GET    /api/booking/room/{roomId}
+GET    /api/booking/student/{studentId}
+GET    /api/booking/professor/{professorId}
+GET    /api/booking/date-range?startDate={dt}&endDate={dt}
+GET    /api/booking/room/{roomId}/availability?startTime={dt}&endTime={dt}
+POST   /api/booking
+       {
+         "roomId": "guid",
+         "studentId": "guid",
+         "professorId": null,
+         "startTime": "2025-01-15T09:00:00Z",
+         "endTime": "2025-01-15T11:00:00Z",
+         "purpose": "Lerngruppe"
+       }
+PUT    /api/booking/{id}
+DELETE /api/booking/{id}
 ```
 
 ## Monitoring
 
-Beispiel-Queries für das Grafana-Dashboard:
+Alle drei Services stellen Metriken bereit (OpenTelemetry mit ASP.NET-Core-Instrumentierung, Prometheus-Exporter unter `/metrics`). Prometheus scrapt sie laut `prometheus-config.yaml` als Jobs `roomservice`, `userservice` und `bookingservice`.
+
+Beispiel-Queries für Grafana:
 
 ```promql
-# Request Rate
-rate(room_requests_total[5m])
+# Requests pro Sekunde (RoomService)
+sum(rate(http_server_request_duration_seconds_count{job="roomservice"}[5m]))
 
-# Error Rate
-rate(room_requests_total{status=~"5.."}[5m]) / rate(room_requests_total[5m])
+# P95-Antwortzeit
+histogram_quantile(0.95, sum by (le) (rate(http_server_request_duration_seconds_bucket{job="roomservice"}[5m])))
 
-# Response Time P95
-histogram_quantile(0.95, rate(room_request_duration_seconds_bucket[5m]))
-
-# Service Availability
+# Erreichbarkeit
 up{job="roomservice"}
 ```
 
