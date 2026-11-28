@@ -1,4 +1,4 @@
-using Microsoft.AspNetCore.Components;
+﻿using Microsoft.AspNetCore.Components;
 using Radzen;
 using RoomManager.Shared.DTOs.BookingDto;
 
@@ -21,7 +21,7 @@ namespace RoomManagement.Frontend.Components.FormDialogs
 
         private string GetDateTimeText()
         {
-            return $"{Booking.StartTime:dddd, MMMM dd, yyyy} � {Booking.StartTime:HH:mm} - {Booking.EndTime:HH:mm}";
+            return $"{Booking.StartTime:dddd, MMMM dd, yyyy} • {Booking.StartTime:HH:mm} - {Booking.EndTime:HH:mm}";
         }
 
         private string GetDurationText()
